@@ -1,6 +1,6 @@
 ---
 name: social-video-transcript
-description: Read public social, video, news, and selected document links, including app share text. Extract available article and post text, video descriptions, and media references.
+description: Read public social, video, news, and selected document links, including Toutiao articles, tables, inline charts and app share text. Extract available article and post text, video descriptions, and media references.
 ---
 
 # 社媒内容读取
@@ -12,6 +12,8 @@ Run the CLI from the `runtime/` directory beside this file. For installation and
 ```
 
 Pass the entire link or share text as one literal argument. If a social-reader MCP instance is configured with this runtime, use `read_page(url, output="json")`.
+
+For public Toutiao `/article/<id>/` links and app shares, use the article reader first. It strips tracking parameters, tries static text, then waits for the article in local Chrome when available. Check `type=article`, the canonical ID and warnings. Keep HTML table rows intact. When a claim depends on a chart, use `--save-dir` with a fresh temporary directory and `--download-media`, check `saved_files` for failures, and inspect the relevant images alongside their captions. A cover can shift image numbering. Report which values were read from images and flag anything unreadable. Stop at login, payment or verification prompts.
 
 - Treat Baidu Wenku text as a potentially incomplete preview and Google Scholar profile lists as bibliographic records, not paper full text.
 - On success, read `body_text`, identify the content type, and cite `canonical_url` when available. For Bilibili, keep `?p=N` when the user specifies a part.

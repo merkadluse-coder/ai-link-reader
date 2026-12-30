@@ -48,7 +48,8 @@ python3 -m venv .venv
 
 ## 实测入口
 
-- **今日头条** · `toutiao.com/video/<作品ID>/` 网页直链、App 分享直链和 `m.toutiao.com/is/…` 短链。已验证公开视频媒体。
+- **今日头条图文** · 支持 `toutiao.com/article/<文章ID>/` 和含直链的分享文字。用[一篇含表格和图表的公开文章](https://www.toutiao.com/article/7718961595733148175/)实测，CLI 和两个 MCP 入口返回相同正文、作者、发布时间和 6 张配图的计数。CLI 成功保存 6 张图片。动态正文需要本机 Chrome 和可选依赖 `.[browser]`。正文保留 HTML 表格和图注，图片内的数据需另行看图核对。
+- **今日头条视频** · `toutiao.com/video/<作品ID>/` 网页直链、App 分享直链和 `m.toutiao.com/is/…` 短链。已验证公开视频媒体。
 - **抖音** · `douyin.com/video/<作品ID>` 网页直链和 `v.douyin.com/…` App 短链。部分分享页需要本机 Chrome 渲染。
 - **哔哩哔哩** · `bilibili.com/video/BV…/` 网页直链和 `b23.tv/…` App 短链。支持 `?p=N` 选分 P，默认读取 P1。
 - **小红书** · `xiaohongshu.com` 公开笔记网页链接和 `xhslink.com/o/…` App 短链。已验证笔记正文、配图和部分视频笔记的媒体地址。请保留平台原始分享链接。
@@ -112,6 +113,7 @@ Copy the `social-video-transcript/` folder into your client's Skills directory a
 
 ### Tested coverage
 
+- **Toutiao articles** — public `/article/<id>/` links and app share text. The CLI and both MCP tools returned matching text and an image count of six on the linked sample. The CLI saved all six images. Dynamic pages need Chrome and the browser extra. HTML table rows are preserved. Image text requires separate inspection.
 - **Toutiao, Douyin, Bilibili and Kuaishou** — public video pages and selected app share links. Available media differs by work and platform.
 - **Xiaohongshu** — public notes, images and selected video references, including tested `xhslink.com/o/` shares.
 - **WeChat Official Accounts** — public `mp.weixin.qq.com/s/` articles and images.

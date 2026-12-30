@@ -55,6 +55,7 @@ class ChromeRenderer:
         device: str = "Pixel 7",
         channel: str = "chrome",
         settle_seconds: float = 1.5,
+        wait_for_content: bool = False,
     ) -> None:
         self.allowed = allowed_host_suffixes
         self.timeout = timeout_seconds
@@ -62,6 +63,7 @@ class ChromeRenderer:
         self.device = device
         self.channel = channel
         self.settle_seconds = settle_seconds
+        self.wait_for_content = wait_for_content
 
     def _route(self, route) -> None:  # playwright.sync_api.Route
         request = route.request
@@ -72,9 +74,39 @@ class ChromeRenderer:
             main_frame_navigation = request.is_navigation_request() and request.frame.parent_frame is None
         except Exception:  # e.g. service-worker requests have no frame
             main_frame_navigation = False
+        if main_frame_navigation and self.wait_for_content:
+            try:
+                target = validate_url(request.url, self.allowed)
+            except ReaderError:
+                return route.abort()
+            if target.scheme != "https" or target.port != 443 or target.host not in self.allowed:
+                return route.abort()
         if main_frame_navigation and not host_matches(host, self.allowed):
             return route.abort()
         return route.continue_()
+
+    def _wait_for_content(self, page, url: str, ready: Callable[[str], bool], deadline: float) -> str:
+        # A dynamic article can take longer than the initial document load. Reloading
+        # the shell repeatedly would restart its scripts and discard the pending DOM.
+        from playwright.sync_api import Error as PlaywrightError
+
+        response = page.goto(url, wait_until="commit", timeout=max(1, (deadline - time.monotonic()) * 1000))
+        if response and response.status >= 400:
+            raise ReaderError(ErrorCode.FETCH_BLOCKED, f"浏览器访问文章失败（{response.status}）")
+        while time.monotonic() < deadline:
+            page.wait_for_timeout(400)
+            try:
+                html = page.content()
+            except PlaywrightError:
+                if page.is_closed():
+                    raise
+                continue  # Document replaced during navigation.
+            current = urlsplit(page.url)._replace(query="", fragment="").geturl()
+            if current.rstrip("/") != url.rstrip("/"):
+                raise ReaderError(ErrorCode.FETCH_BLOCKED, "浏览器跳转离开了指定文章，已停止读取")
+            if ready(html):
+                return html
+        raise ReaderError(ErrorCode.FETCH_TIMEOUT, "浏览器等待文章正文超时")
 
     def render(self, url: str, *, ready: Callable[[str], bool]) -> str:
         """Load `url` until `ready(html)` or the load budget runs out; return the last HTML."""
@@ -97,6 +129,8 @@ class ChromeRenderer:
                 context = browser.new_context(**p.devices[self.device], locale="zh-CN")
                 context.route("**/*", self._route)
                 page = context.new_page()
+                if self.wait_for_content:
+                    return self._wait_for_content(page, target.url, ready, deadline)
                 html = ""
                 for load in range(1, self.max_loads + 1):
                     remaining_ms = (deadline - time.monotonic()) * 1000

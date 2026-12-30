@@ -11,7 +11,7 @@ from typing import Any
 from .audit import audit_event, get_logger
 from .browser import ChromeRenderer, Renderer, playwright_installed
 from .config import Settings
-from .extractors import bilibili, chinese_media, documents, douyin, global_social, jike, kuaishou, snapchat, telegram, toutiao, wechat, weibo, xigua, youtube, yuque
+from .extractors import bilibili, chinese_media, documents, douyin, global_social, jike, kuaishou, snapchat, telegram, toutiao, toutiao_article, wechat, weibo, xigua, youtube, yuque
 from .errors import ErrorCode, ReaderError
 from .extractors.common import CN_TZ, ReadOptions
 from .fetcher import Fetcher
@@ -105,9 +105,18 @@ class ReaderService:
             group = toutiao.video_id(target.url) if chosen.extractor is toutiao else None
             # The verified mobile route only needs the work ID, never device/share tokens.
             url = toutiao.canonical_video_url(group) if group else target.url
+            if chosen.extractor is toutiao_article:
+                url = toutiao_article.public_url(url)
             if chosen.extractor is wechat:
                 url = wechat.public_url(url)
             renderer = self.renderer
+            if isinstance(renderer, ChromeRenderer) and (
+                chosen.extractor is toutiao_article or (chosen.extractor is toutiao and not group)
+            ):
+                renderer = ChromeRenderer(
+                    ("www.toutiao.com",), device="Desktop Chrome", wait_for_content=True,
+                    timeout_seconds=self.settings.browser_timeout_seconds,
+                )
             if chosen.extractor is global_social and isinstance(renderer, ChromeRenderer):
                 renderer = ChromeRenderer(global_social.HOSTS[chosen.platform], timeout_seconds=self.settings.browser_timeout_seconds)
             extraction, fetched = chosen.extractor.read(
@@ -124,7 +133,7 @@ class ReaderService:
                 extraction.warn("RESPONSE_TRUNCATED", "页面超过大小上限，只读取了前一部分")
             if extracted:
                 extraction.warn("URL_EXTRACTED", "输入是一段分享文字，已从中提取第一个链接读取")
-            canonical_extractors = (toutiao, douyin, bilibili, wechat, kuaishou, weibo, jike, xigua, youtube,
+            canonical_extractors = (toutiao, toutiao_article, douyin, bilibili, wechat, kuaishou, weibo, jike, xigua, youtube,
                                     yuque, telegram, snapchat, global_social, documents, chinese_media)
             cited = extraction.canonical_url if chosen.extractor in canonical_extractors else None
             result = self._success(extraction, cited or url, result_id, fetched_at, options, output)

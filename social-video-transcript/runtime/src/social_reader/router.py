@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from types import ModuleType
 from urllib.parse import urlsplit
 
-from .extractors import bilibili, chinese_media, documents, douyin, generic, global_social, jike, kuaishou, snapchat, telegram, toutiao, wechat, weibo, xigua, xhs, youtube, yuque
+from .extractors import bilibili, chinese_media, documents, douyin, generic, global_social, jike, kuaishou, snapchat, telegram, toutiao, toutiao_article, wechat, weibo, xigua, xhs, youtube, yuque
 from .security import host_matches
 
 # P1 platforms: recognised, but read with the generic reader until their parsers ship.
@@ -52,6 +52,8 @@ def route(url: str) -> Route:
         return Route("xhs", xhs)
     if host_matches(host, douyin.HOST_SUFFIXES):
         return Route("douyin", douyin)
+    if toutiao_article.article_id(url):
+        return Route("toutiao", toutiao_article)
     if host_matches(host, toutiao.HOST_SUFFIXES) and (toutiao.video_id(url) or toutiao.is_short(url)):
         return Route("toutiao", toutiao)
     if host_matches(host, bilibili.HOST_SUFFIXES) and bilibili.is_video_link(url):

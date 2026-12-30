@@ -33,7 +33,7 @@ class Settings:
     log_level: str = "INFO"
     # Local development behind a fake-IP proxy (e.g. Clash 198.18.0.0/15). Never in production.
     dev_trusted_ranges: tuple[str, ...] = ()
-    # Douyin dynamic rendering with the local Chrome: "auto" (if playwright is installed) | "on" | "off".
+    # Dynamic rendering with the local Chrome: "auto" (if playwright is installed) | "on" | "off".
     # Programmatic default is off (tests stay offline); from_env() defaults to auto.
     browser_fallback: str = "off"
     browser_timeout_seconds: float = 30.0

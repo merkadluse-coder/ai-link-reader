@@ -7,10 +7,12 @@ import json
 import re
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+from ..browser import Renderer
 from ..errors import ErrorCode, ReaderError
 from ..fetcher import Fetcher, FetchResult
 from ..models import Extraction, Media, Stats
 from ..security import validate_url
+from . import toutiao_article
 from .common import ReadOptions, clean_text, detect_wall, dig, from_epoch
 from .htmltext import visible_text
 
@@ -90,7 +92,7 @@ def _media_url(article: dict, fetcher: Fetcher) -> tuple[str | None, bool]:
 
 
 def read(
-    url: str, fetcher: Fetcher, options: ReadOptions, *, renderer: object = None,
+    url: str, fetcher: Fetcher, options: ReadOptions, *, renderer: Renderer | None = None,
 ) -> tuple[Extraction, FetchResult]:
     group = video_id(url)
     if not group and is_short(url):
@@ -98,10 +100,12 @@ def read(
             url, scope=HOST_SUFFIXES,
             stop_at=lambda u: bool(video_id(u)) or urlsplit(u).path.startswith(("/article/", "/w/")),
         )
+        if toutiao_article.article_id(landing):
+            return toutiao_article.read(landing, fetcher, options, renderer=renderer)
         group = video_id(landing)
         if not group:
             code = ErrorCode.CONTENT_NOT_FOUND if is_short(landing) else ErrorCode.UNSUPPORTED_PLATFORM
-            raise ReaderError(code, "头条短链未跳转到公开视频（可能已失效，或指向图文）")
+            raise ReaderError(code, "头条短链未跳转到支持的公开视频或文章")
     if not group:
         raise ReaderError(ErrorCode.UNSUPPORTED_PLATFORM, "此原型只支持头条 /video/ 作品直链")
     canonical = canonical_video_url(group)

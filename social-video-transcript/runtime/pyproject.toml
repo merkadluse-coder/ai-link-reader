@@ -14,7 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-browser = ["playwright>=1.45,<2"]  # Douyin dynamic-render fallback; drives the local Google Chrome
+browser = ["playwright>=1.45,<2"]  # Dynamic-render fallback; drives the local Google Chrome
 
 [project.scripts]
 social-reader = "social_reader.cli:main"
